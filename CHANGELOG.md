@@ -4,9 +4,12 @@ All notable changes to `sk` should be recorded here.
 
 Release notes are grouped by GitHub tag.
 
-## Unreleased
+## Archived
 
-- No unreleased changes.
+- The repository is archived and read-only. `v0.3.1` is the final release.
+- Install skills with the [Skills CLI](https://github.com/vercel-labs/skills)
+  (`npx skills add <skill URL>`) and find them in the
+  [Claude Skills Registry](https://majiayu000.github.io/claude-skill-registry/).
 
 ## v0.3.1 - 2026-07-06
 

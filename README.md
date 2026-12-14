@@ -2,6 +2,8 @@
 
 # sk - Claude Skills Manager
 
+> **Stack note:** For the actively maintained skill catalog and workflows, start with [claude-skill-registry](https://github.com/majiayu000/claude-skill-registry) and [spellbook](https://github.com/majiayu000/spellbook). This Go CLI is kept in maintenance mode.
+
 <p align="center">
   <a href="https://github.com/majiayu000/claude-skill-manager/releases"><img src="https://img.shields.io/github/v/release/majiayu000/claude-skill-manager?style=flat-square" alt="Release"></a>
   <img src="https://img.shields.io/badge/Go-1.25+-00ADD8?style=flat-square&logo=go" alt="Go">

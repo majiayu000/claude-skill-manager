@@ -1,14 +1,21 @@
-> **Status:** no new features. Install skills from [spellbook](https://github.com/majiayu000/spellbook). The public index is [claude-skill-registry](https://github.com/majiayu000/claude-skill-registry).
+> [!IMPORTANT]
+> **This repository is archived.** `sk` is no longer maintained, and `v0.3.1` is the final release.
+>
+> - **Install a skill:** use the [Skills CLI](https://github.com/vercel-labs/skills), for example
+>   `npx skills add https://github.com/anthropics/skills/tree/main/skills/docx`.
+> - **Find a skill:** search the [Claude Skills Registry](https://majiayu000.github.io/claude-skill-registry/).
+> - **Workflow skills from this author:** [spellbook](https://github.com/majiayu000/spellbook).
+>
+> Skills you already installed with `sk` stay where it put them (`~/.claude/skills/` by default).
+> Existing `sk` binaries keep reading the registry's v1 compatibility files
+> (`static-artifact-api-v1`) and stop working once the registry retires them.
 
 # sk - Claude Skills Manager
-
-> **Stack note:** For the actively maintained skill catalog and workflows, start with [claude-skill-registry](https://github.com/majiayu000/claude-skill-registry) and [spellbook](https://github.com/majiayu000/spellbook). This Go CLI is kept in maintenance mode.
 
 <p align="center">
   <a href="https://github.com/majiayu000/claude-skill-manager/releases"><img src="https://img.shields.io/github/v/release/majiayu000/claude-skill-manager?style=flat-square" alt="Release"></a>
   <img src="https://img.shields.io/badge/Go-1.25+-00ADD8?style=flat-square&logo=go" alt="Go">
   <img src="https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square" alt="License">
-  <img src="https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=flat-square" alt="PRs Welcome">
 </p>
 
 > **npm for Claude Code Skills** — The package manager for Claude Code skills
@@ -200,8 +207,7 @@ across other agent runtimes, see the supported agents and selection options in
 - **Installation succeeds but the skill is missing:** compare the location from
   `sk info <name>` with the skills directory used by your Claude Code session.
 
-Report reproducible CLI problems in
-[GitHub issues](https://github.com/majiayu000/claude-skill-manager/issues).
+The issue tracker is read-only now that this repository is archived.
 Report problems with skill instructions to their original repository.
 
 ## Configuration
@@ -257,13 +263,7 @@ Registry consumer readiness is tracked in [docs/registry-consumer-spec.md](docs/
 
 ## Contributing
 
-PRs welcome!
-
-1. Fork the repo
-2. Create your feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
+This repository is archived and no longer accepts issues or pull requests.
 
 ## License
 

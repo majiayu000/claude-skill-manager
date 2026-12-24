@@ -90,6 +90,8 @@ func fetchRegistryFromManifest(baseURL, manifestPath string, pointer *Registry) 
 
 		var payload registryShard
 		for i, shardPath := range shardPaths {
+			// A failed decode may have populated fields before reporting an error.
+			payload = registryShard{}
 			if err := fetchJSON(artifactURL(baseURL, shardPath), &payload); err != nil {
 				if i == len(shardPaths)-1 {
 					return nil, fmt.Errorf("failed to fetch registry shard %s: %w", shardPath, err)

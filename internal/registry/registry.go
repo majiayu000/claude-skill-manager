@@ -186,8 +186,17 @@ func fetchJSON(url string, target any) error {
 		reader = gzReader
 	}
 
-	if err := json.NewDecoder(reader).Decode(target); err != nil {
+	decoder := json.NewDecoder(reader)
+	if err := decoder.Decode(target); err != nil {
 		return err
+	}
+	// Read to EOF: reject a second JSON value or trailing garbage, and let
+	// gzip verify the entire stream including its trailer.
+	if _, err := decoder.Token(); err != io.EOF {
+		if err != nil {
+			return err
+		}
+		return fmt.Errorf("unexpected extra JSON value")
 	}
 	return nil
 }

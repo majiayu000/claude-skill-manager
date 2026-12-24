@@ -556,8 +556,22 @@ func resolveInstallFromIndex(idx *SearchIndex, name string) (string, error) {
 }
 
 func cacheExpired(modTime time.Time) bool {
-	ttl := time.Duration(config.GetRegistryTTL()) * time.Hour
-	return time.Since(modTime) > ttl
+	// Compare elapsed whole hours and the remainder instead of multiplying the
+	// configured hours into a time.Duration (which can overflow or saturate).
+	now := time.Now()
+	if !modTime.Before(now) {
+		return false
+	}
+	seconds := uint64(now.Unix()) - uint64(modTime.Unix())
+	if now.Nanosecond() < modTime.Nanosecond() {
+		seconds--
+	}
+	hours := seconds / 3600
+	ttl := uint64(config.GetRegistryTTL())
+	if hours != ttl {
+		return hours > ttl
+	}
+	return seconds%3600 != 0 || now.Nanosecond() != modTime.Nanosecond()
 }
 
 // readRegistryCachePayload reads and validates the on-disk registry cache

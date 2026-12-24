@@ -201,6 +201,28 @@ func fetchJSON(url string, target any) error {
 	return nil
 }
 
+// fetchManifestPart prefers gzip, but retries the advertised plain artifact.
+// Decode each attempt into a fresh value; a failed CRC or JSON decode may
+// leave partially populated fields in its target.
+func fetchManifestPart[T any](baseURL string, part artifactPart, label string) (T, error) {
+	paths := registryShardPaths(part)
+	var zero T
+	if len(paths) == 0 {
+		return zero, fmt.Errorf("%s manifest path is empty", label)
+	}
+	for i, path := range paths {
+		var payload T
+		if err := fetchJSON(artifactURL(baseURL, path), &payload); err != nil {
+			if i == len(paths)-1 {
+				return zero, fmt.Errorf("failed to fetch %s %s: %w", label, path, err)
+			}
+			continue
+		}
+		return payload, nil
+	}
+	return zero, fmt.Errorf("failed to fetch %s", label)
+}
+
 // FetchRegistry fetches the full registry
 func FetchRegistry() (*Registry, error) {
 	registry, _, err := FetchRegistryWithSource()
@@ -284,17 +306,9 @@ func fetchCategoryFromManifest(baseURL, manifestPath string) (*Category, error) 
 	}
 
 	for _, part := range manifest.Parts {
-		partPath := part.GzipPath
-		if partPath == "" {
-			partPath = part.Path
-		}
-		if partPath == "" {
-			return nil, fmt.Errorf("category manifest contains empty part path")
-		}
-
-		var payload Category
-		if err := fetchJSON(artifactURL(baseURL, partPath), &payload); err != nil {
-			return nil, fmt.Errorf("failed to fetch category part %s: %w", partPath, err)
+		payload, err := fetchManifestPart[Category](baseURL, part, "category part")
+		if err != nil {
+			return nil, err
 		}
 		normalizeRegistrySkills(payload.Skills)
 		category.Skills = append(category.Skills, payload.Skills...)
@@ -395,17 +409,9 @@ func fetchSearchIndexFromManifest(baseURL, manifestPath, fallbackVersion string,
 	}
 
 	for _, shard := range manifest.Shards {
-		shardPath := shard.GzipPath
-		if shardPath == "" {
-			shardPath = shard.Path
-		}
-		if shardPath == "" {
-			return nil, fmt.Errorf("search manifest contains empty shard path")
-		}
-
-		var payload searchShard
-		if err := fetchJSON(artifactURL(baseURL, shardPath), &payload); err != nil {
-			return nil, fmt.Errorf("failed to fetch search shard %s: %w", shardPath, err)
+		payload, err := fetchManifestPart[searchShard](baseURL, shard, "search shard")
+		if err != nil {
+			return nil, err
 		}
 		idx.Skills = append(idx.Skills, payload.Skills...)
 	}

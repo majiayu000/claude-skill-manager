@@ -62,12 +62,17 @@ func TestSearchPreviewsPreserveUTF8(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			defer f.Close()
 			prev := os.Stdout
-			func() { os.Stdout = f; defer func() { os.Stdout = prev }(); tc.run() }()
-			if err = f.Close(); err != nil {
-				t.Fatal(err)
-			}
+			func() {
+				os.Stdout = f
+				defer func() {
+					os.Stdout = prev
+					if err := f.Close(); err != nil {
+						t.Errorf("close stdout fixture: %v", err)
+					}
+				}()
+				tc.run()
+			}()
 			output, err := os.ReadFile(f.Name())
 			if err != nil {
 				t.Fatal(err)

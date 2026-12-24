@@ -719,12 +719,13 @@ func isInstallableSkillRef(install string) bool {
 	if install == "" {
 		return true
 	}
-	parts := strings.Split(install, "/")
-	if len(parts) <= 2 {
+	first := strings.IndexByte(install, '/')
+	last := strings.LastIndexByte(install, '/')
+	if first == last {
 		return true
 	}
 
-	base := strings.ToLower(parts[len(parts)-1])
+	base := strings.ToLower(install[last+1:])
 	if !strings.HasSuffix(base, ".md") {
 		return true
 	}

@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/majiayu000/claude-skill-manager/internal/registry"
+	"github.com/majiayu000/claude-skill-manager/internal/ui"
 	"github.com/majiayu000/claude-skill-manager/pkg/styles"
 	"github.com/spf13/cobra"
 )
@@ -70,10 +71,7 @@ func showFeaturedSkills() {
 			styles.MutedStyle.Render(starStr),
 		)
 		if skill.Description != "" {
-			desc := skill.Description
-			if len(desc) > 60 {
-				desc = desc[:57] + "..."
-			}
+			desc := ui.TruncatePreview(skill.Description, 60)
 			fmt.Printf("      %s\n", styles.SkillDescStyle.Render(desc))
 		}
 		fmt.Printf("      %s sk install %s\n\n",
@@ -159,10 +157,7 @@ func showByCategory(category string) {
 		fmt.Println()
 
 		if skill.Description != "" {
-			desc := skill.Description
-			if len(desc) > 60 {
-				desc = desc[:57] + "..."
-			}
+			desc := ui.TruncatePreview(skill.Description, 60)
 			fmt.Printf("     %s\n", styles.SkillDescStyle.Render(desc))
 		}
 		fmt.Printf("     %s sk install %s\n\n",
@@ -260,18 +255,13 @@ func searchRegistry(keyword string) {
 		fmt.Println()
 
 		if desc != "" {
-			if len(desc) > 70 {
-				desc = desc[:67] + "..."
-			}
+			desc = ui.TruncatePreview(desc, 70)
 			fmt.Printf("    %s\n", styles.SkillDescStyle.Render(desc))
 		}
 
 		// Tags
 		if len(skill.Tags) > 0 {
-			tags := strings.Join(skill.Tags, ", ")
-			if len(tags) > 50 {
-				tags = tags[:47] + "..."
-			}
+			tags := ui.TruncatePreview(strings.Join(skill.Tags, ", "), 50)
 			fmt.Printf("    %s %s\n",
 				styles.MutedStyle.Render("tags:"),
 				styles.MutedStyle.Render(tags),

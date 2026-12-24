@@ -3,6 +3,7 @@ package ui
 import (
 	"fmt"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/majiayu000/claude-skill-manager/internal/skill"
 	"github.com/majiayu000/claude-skill-manager/pkg/styles"
@@ -23,15 +24,9 @@ func RenderSkillTable(skills []skill.Skill) string {
 	b.WriteString("\n")
 
 	for _, s := range skills {
-		name := s.Name
-		if len(name) > 25 {
-			name = name[:22] + "..."
-		}
+		name := TruncatePreview(s.Name, 25)
 
-		desc := s.Description
-		if len(desc) > 50 {
-			desc = desc[:47] + "..."
-		}
+		desc := TruncatePreview(s.Description, 50)
 		if desc == "" {
 			desc = styles.MutedStyle.Render("(no description)")
 		}
@@ -48,4 +43,20 @@ func RenderSkillTable(skills []skill.Skill) string {
 	b.WriteString(styles.MutedStyle.Render(fmt.Sprintf("  %d skill(s) installed", len(skills))))
 
 	return b.String()
+}
+
+// TruncatePreview retains the existing byte budget while avoiding a cut
+// through a multibyte character. Preview limits include the ellipsis.
+func TruncatePreview(value string, limit int) string {
+	if len(value) <= limit {
+		return value
+	}
+	if limit <= 3 {
+		return strings.Repeat(".", max(limit, 0))
+	}
+	end := limit - 3
+	for end > 0 && !utf8.RuneStart(value[end]) {
+		end--
+	}
+	return value[:end] + "..."
 }

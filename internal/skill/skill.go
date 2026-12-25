@@ -104,19 +104,26 @@ func Get(name string) (*Skill, error) {
 		return nil, err
 	}
 
-	var aliasMatches []Skill
+	var aliasMatch *Skill
+	ambiguous := false
 	for i := range skills {
 		s := &skills[i]
 		if filepath.Base(s.Path) == name {
 			return s, nil
 		}
 		if s.Name == name {
-			aliasMatches = append(aliasMatches, *s)
+			if aliasMatch == nil {
+				aliasMatch = s
+			} else {
+				ambiguous = true
+			}
 		}
 	}
 
-	if len(aliasMatches) == 1 {
-		return &aliasMatches[0], nil
+	if !ambiguous && aliasMatch != nil {
+		// Keep a single returned alias independent of the listing array.
+		chosen := *aliasMatch
+		return &chosen, nil
 	}
 
 	return nil, nil

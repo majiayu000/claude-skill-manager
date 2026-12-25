@@ -177,17 +177,19 @@ func normalizeInstallForBranch(install, branch string) string {
 }
 
 func githubTreeInstall(ref, branch string) string {
-	parts := strings.Split(strings.Trim(ref, "/"), "/")
-	if len(parts) < 2 {
+	trimmed := strings.Trim(ref, "/")
+	first := strings.IndexByte(trimmed, '/')
+	if first < 0 {
 		return ref
 	}
 
-	repo := parts[0] + "/" + parts[1]
-	if len(parts) == 2 {
-		return fmt.Sprintf("https://github.com/%s/tree/%s", repo, url.PathEscape(branch))
+	// The repository and any nested path are already contiguous slices.
+	escapedBranch := url.PathEscape(branch)
+	if second := strings.IndexByte(trimmed[first+1:], '/'); second >= 0 {
+		end := first + 1 + second
+		return "https://github.com/" + trimmed[:end] + "/tree/" + escapedBranch + "/" + trimmed[end+1:]
 	}
-	path := strings.Join(parts[2:], "/")
-	return fmt.Sprintf("https://github.com/%s/tree/%s/%s", repo, url.PathEscape(branch), path)
+	return "https://github.com/" + trimmed + "/tree/" + escapedBranch
 }
 
 func repoFromInstallRef(install string) string {

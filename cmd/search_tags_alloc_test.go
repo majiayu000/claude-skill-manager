@@ -61,7 +61,11 @@ func TestSearchTagPreviewAvoidsJoiningUnshownTags(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer sink.Close()
+	defer func() {
+		if err := sink.Close(); err != nil {
+			t.Errorf("close stdout sink: %v", err)
+		}
+	}()
 	os.Stdout = sink
 	got := testing.Benchmark(func(b *testing.B) {
 		for b.Loop() {

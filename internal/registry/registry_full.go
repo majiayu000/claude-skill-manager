@@ -193,9 +193,13 @@ func githubTreeInstall(ref, branch string) string {
 func repoFromInstallRef(install string) string {
 	ref := strings.TrimSpace(install)
 	ref = strings.TrimPrefix(ref, "https://github.com/")
-	parts := strings.Split(ref, "/")
-	if len(parts) < 2 {
+	// The repository is already a contiguous prefix of the trimmed reference.
+	first := strings.IndexByte(ref, '/')
+	if first == -1 {
 		return ref
 	}
-	return parts[0] + "/" + parts[1]
+	if second := strings.IndexByte(ref[first+1:], '/'); second >= 0 {
+		return ref[:first+1+second]
+	}
+	return ref
 }

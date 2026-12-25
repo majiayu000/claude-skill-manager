@@ -2,7 +2,6 @@ package cmd
 
 import (
 	"fmt"
-	"strings"
 
 	"github.com/majiayu000/claude-skill-manager/internal/registry"
 	"github.com/majiayu000/claude-skill-manager/internal/ui"
@@ -261,7 +260,7 @@ func searchRegistry(keyword string) {
 
 		// Tags
 		if len(skill.Tags) > 0 {
-			tags := ui.TruncatePreview(strings.Join(skill.Tags, ", "), 50)
+			tags := previewSearchTags(skill.Tags)
 			fmt.Printf("    %s %s\n",
 				styles.MutedStyle.Render("tags:"),
 				styles.MutedStyle.Render(tags),
@@ -281,6 +280,25 @@ func searchRegistry(keyword string) {
 			total,
 		)
 	}
+}
+
+// previewSearchTags collects only enough bytes to distinguish a complete
+// preview from one that needs truncation. The extra byte lets TruncatePreview
+// apply its usual ellipsis and UTF-8 backtracking rules unchanged.
+func previewSearchTags(tags []string) string {
+	const limit = 50
+	var prefix [limit + 1]byte
+	n := 0
+	for i, tag := range tags {
+		if i > 0 {
+			n += copy(prefix[n:], ", ")
+		}
+		n += copy(prefix[n:], tag)
+		if n == len(prefix) {
+			break
+		}
+	}
+	return ui.TruncatePreview(string(prefix[:n]), limit)
 }
 
 func printRegistrySource(source registry.RegistrySource) {

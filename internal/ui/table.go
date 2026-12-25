@@ -31,11 +31,10 @@ func RenderSkillTable(skills []skill.Skill) string {
 			desc = styles.MutedStyle.Render("(no description)")
 		}
 
-		row := fmt.Sprintf("  %-25s  %-50s",
-			styles.SuccessStyle.Render(name),
-			styles.SkillDescStyle.Render(desc),
-		)
-		b.WriteString(row)
+		b.WriteString("  ")
+		writePadded(&b, styles.SuccessStyle.Render(name), 25)
+		b.WriteString("  ")
+		writePadded(&b, styles.SkillDescStyle.Render(desc), 50)
 		b.WriteString("\n")
 	}
 
@@ -43,6 +42,16 @@ func RenderSkillTable(skills []skill.Skill) string {
 	b.WriteString(styles.MutedStyle.Render(fmt.Sprintf("  %d skill(s) installed", len(skills))))
 
 	return b.String()
+}
+
+// writePadded writes the rendered value using the same rune-count width
+// as fmt's %-Ns formatting, without constructing a temporary row string.
+func writePadded(b *strings.Builder, value string, width int) {
+	b.WriteString(value)
+	const spaces = "                                                  "
+	if padding := width - utf8.RuneCountInString(value); padding > 0 {
+		b.WriteString(spaces[:padding])
+	}
 }
 
 // TruncatePreview retains the existing byte budget while avoiding a cut

@@ -543,11 +543,11 @@ func ResolveInstall(name string) (string, RegistrySource, error) {
 
 func resolveInstallFromIndex(idx *SearchIndex, name string) (string, error) {
 	for _, skill := range idx.Skills {
-		install := normalizeInstallForBranch(skill.Install, skill.Branch)
-		if !isInstallableSkillRef(install) {
+		if !strings.EqualFold(skill.Name, name) {
 			continue
 		}
-		if strings.EqualFold(skill.Name, name) {
+		install := normalizeInstallForBranch(skill.Install, skill.Branch)
+		if isInstallableSkillRef(install) {
 			return install, nil
 		}
 	}

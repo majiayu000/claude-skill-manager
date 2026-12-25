@@ -72,11 +72,11 @@ func TestInfoFileListingAvoidsPerFileStat(t *testing.T) {
 				return err
 			}
 			if info.IsDir() {
-				fmt.Fprintf(w, "  %s %s/\n", styles.IconFolder, rel)
+				_, err = fmt.Fprintf(w, "  %s %s/\n", styles.IconFolder, rel)
 			} else {
-				fmt.Fprintf(w, "  %s %s\n", styles.IconFile, rel)
+				_, err = fmt.Fprintf(w, "  %s %s\n", styles.IconFile, rel)
 			}
-			return nil
+			return err
 		})
 	}
 	if err := legacyWalk(&want); err != nil {

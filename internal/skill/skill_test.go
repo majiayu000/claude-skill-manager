@@ -119,11 +119,11 @@ func TestParseSkillMdInvalidYAMLErrors(t *testing.T) {
 }
 
 func TestExtractFrontMatterStripsBOM(t *testing.T) {
-	block, ok := extractFrontMatter("\ufeff---\nname: bom\n---\n")
+	block, ok := extractFrontMatter([]byte("\ufeff---\nname: bom\n---\n"))
 	if !ok {
 		t.Fatal("expected front matter to be found after a BOM")
 	}
-	if block != "name: bom" {
+	if string(block) != "name: bom" {
 		t.Fatalf("unexpected block: %q", block)
 	}
 }

@@ -120,8 +120,10 @@ func Get(name string) (*Skill, error) {
 		}
 	}
 
-	if !ambiguous {
-		return aliasMatch, nil
+	if !ambiguous && aliasMatch != nil {
+		// Keep a single returned alias independent of the listing array.
+		chosen := *aliasMatch
+		return &chosen, nil
 	}
 
 	return nil, nil

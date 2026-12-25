@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/majiayu000/claude-skill-manager/internal/config"
 )
@@ -725,9 +727,27 @@ func isInstallableSkillRef(install string) bool {
 		return true
 	}
 
-	base := strings.ToLower(install[last+1:])
-	if !strings.HasSuffix(base, ".md") {
+	base, markdown := consumeLowerSuffix(install[last+1:], ".md")
+	if !markdown {
 		return true
 	}
-	return base == "skill.md" || strings.HasSuffix(base, "_skill.md")
+	prefix, skill := consumeLowerSuffix(base, "skill")
+	return skill && (prefix == "" || strings.HasSuffix(prefix, "_"))
+}
+
+// consumeLowerSuffix compares the suffix of s using the same simple Unicode
+// lowercase mapping as strings.ToLower, without allocating a lowercase copy
+// of the basename. suffix is ASCII lowercase.
+func consumeLowerSuffix(s, suffix string) (string, bool) {
+	for i := len(suffix) - 1; i >= 0; i-- {
+		if s == "" {
+			return "", false
+		}
+		r, size := utf8.DecodeLastRuneInString(s)
+		if unicode.ToLower(r) != rune(suffix[i]) {
+			return "", false
+		}
+		s = s[:len(s)-size]
+	}
+	return s, true
 }

@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 
@@ -67,21 +68,39 @@ var infoCmd = &cobra.Command{
 		fmt.Println(styles.TableHeaderStyle.Render("Files"))
 		fmt.Println()
 
-		filepath.Walk(s.Path, func(path string, info os.FileInfo, err error) error {
+		// WalkDir uses directory entries rather than statting every file.
+		// Defer directory display until its read succeeds (or a different
+		// entry is visited), retaining Walk's omission of unreadable dirs.
+		var pendingDir string
+		_ = filepath.WalkDir(s.Path, func(path string, info fs.DirEntry, err error) error {
+			if pendingDir != "" {
+				if err == nil || pendingDir != path {
+					rel, _ := filepath.Rel(s.Path, pendingDir)
+					fmt.Printf("  %s %s/\n", styles.IconFolder, rel)
+				}
+				pendingDir = ""
+			}
 			if err != nil {
+				if info != nil && info.IsDir() {
+					return fs.SkipDir
+				}
 				return nil
 			}
-			rel, _ := filepath.Rel(s.Path, path)
-			if rel == "." {
+			if path == s.Path {
 				return nil
 			}
 			if info.IsDir() {
-				fmt.Printf("  %s %s/\n", styles.IconFolder, rel)
+				pendingDir = path
 			} else {
+				rel, _ := filepath.Rel(s.Path, path)
 				fmt.Printf("  %s %s\n", styles.IconFile, rel)
 			}
 			return nil
 		})
+		if pendingDir != "" {
+			rel, _ := filepath.Rel(s.Path, pendingDir)
+			fmt.Printf("  %s %s/\n", styles.IconFolder, rel)
+		}
 
 		fmt.Println()
 	},

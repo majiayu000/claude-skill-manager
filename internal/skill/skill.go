@@ -1,6 +1,7 @@
 package skill
 
 import (
+	"bytes"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -171,12 +172,12 @@ func parseSkillMd(path string) (*SkillMeta, error) {
 
 	meta := &SkillMeta{}
 
-	frontMatter, ok := extractFrontMatter(string(content))
+	frontMatter, ok := extractFrontMatter(content)
 	if !ok {
 		return meta, nil
 	}
 
-	if err := yaml.Unmarshal([]byte(frontMatter), meta); err != nil {
+	if err := yaml.Unmarshal(frontMatter, meta); err != nil {
 		return nil, fmt.Errorf("invalid front matter in %s: %w", path, err)
 	}
 
@@ -191,21 +192,21 @@ func parseSkillMd(path string) (*SkillMeta, error) {
 // delimiter appearing inside a value does not truncate the block, because only
 // an unindented delimiter on its own line closes it — the same rule YAML uses
 // for document boundaries.
-func extractFrontMatter(text string) (string, bool) {
-	text = strings.TrimPrefix(text, "\ufeff")
+func extractFrontMatter(text []byte) ([]byte, bool) {
+	text = bytes.TrimPrefix(text, []byte("\ufeff"))
 
-	first, block, more := strings.Cut(text, "\n")
-	if !more || trimDelimiter(first) != "---" {
-		return "", false
+	first, block, more := bytes.Cut(text, []byte("\n"))
+	if !more || string(trimDelimiter(first)) != "---" {
+		return nil, false
 	}
 
 	for remaining := block; ; {
-		line, next, more := strings.Cut(remaining, "\n")
-		switch trimDelimiter(line) {
+		line, next, more := bytes.Cut(remaining, []byte("\n"))
+		switch string(trimDelimiter(line)) {
 		case "---", "...":
 			// The preceding LF separates the closing delimiter from the block.
 			// Return the original span without splitting or joining the body.
-			return strings.TrimSuffix(block[:len(block)-len(remaining)], "\n"), true
+			return bytes.TrimSuffix(block[:len(block)-len(remaining)], []byte("\n")), true
 		}
 		if !more {
 			break
@@ -213,11 +214,11 @@ func extractFrontMatter(text string) (string, bool) {
 		remaining = next
 	}
 
-	return "", false
+	return nil, false
 }
 
-func trimDelimiter(line string) string {
-	return strings.TrimRight(line, " \t\r")
+func trimDelimiter(line []byte) []byte {
+	return bytes.TrimRight(line, " \t\r")
 }
 
 // isInstallerTempDir reports whether name matches install staging/backup

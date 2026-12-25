@@ -194,16 +194,23 @@ func parseSkillMd(path string) (*SkillMeta, error) {
 func extractFrontMatter(text string) (string, bool) {
 	text = strings.TrimPrefix(text, "\ufeff")
 
-	lines := strings.Split(text, "\n")
-	if len(lines) == 0 || trimDelimiter(lines[0]) != "---" {
+	first, block, more := strings.Cut(text, "\n")
+	if !more || trimDelimiter(first) != "---" {
 		return "", false
 	}
 
-	for i := 1; i < len(lines); i++ {
-		switch trimDelimiter(lines[i]) {
+	for remaining := block; ; {
+		line, next, more := strings.Cut(remaining, "\n")
+		switch trimDelimiter(line) {
 		case "---", "...":
-			return strings.Join(lines[1:i], "\n"), true
+			// The preceding LF separates the closing delimiter from the block.
+			// Return the original span without splitting or joining the body.
+			return strings.TrimSuffix(block[:len(block)-len(remaining)], "\n"), true
 		}
+		if !more {
+			break
+		}
+		remaining = next
 	}
 
 	return "", false

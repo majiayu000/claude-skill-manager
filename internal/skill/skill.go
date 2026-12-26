@@ -1,8 +1,11 @@
 package skill
 
 import (
+	"bufio"
 	"bytes"
+	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -172,14 +175,27 @@ func skillDirForName(name string) (string, error) {
 
 // parseSkillMd extracts metadata from SKILL.md front matter
 func parseSkillMd(path string) (*SkillMeta, error) {
-	content, err := os.ReadFile(path)
+	file, err := os.Open(path)
 	if err != nil {
 		return nil, err
 	}
 
-	meta := &SkillMeta{}
+	defer func() { _ = file.Close() }()
 
-	frontMatter, ok := extractFrontMatter(content)
+	meta := &SkillMeta{}
+	frontMatter, ok, err := readFrontMatter(file)
+	if err == errLargeFrontMatter {
+		// Fall back to the original full-file path for unusually large or
+		// unclosed front matter, rather than repeatedly growing scratch.
+		var content []byte
+		content, err = os.ReadFile(path)
+		if err == nil {
+			frontMatter, ok = extractFrontMatter(content)
+		}
+	}
+	if err != nil {
+		return nil, err
+	}
 	if !ok {
 		return meta, nil
 	}
@@ -192,6 +208,71 @@ func parseSkillMd(path string) (*SkillMeta, error) {
 	meta.Description = strings.TrimSpace(meta.Description)
 
 	return meta, nil
+}
+
+// Limit speculative scratch, not accepted metadata. Larger documents use
+// the same full-file extraction as before.
+const frontMatterScratchLimit = 16 * 1024
+
+var errLargeFrontMatter = errors.New("front matter exceeds streaming scratch budget")
+
+// readFrontMatter stops after a complete closing delimiter, so parsing
+// installed metadata does not require reading the Markdown body.
+func readFrontMatter(source io.Reader) ([]byte, bool, error) {
+	reader := bufio.NewReaderSize(source, 512)
+	first, err := reader.ReadSlice('\n')
+	if err == io.EOF {
+		// The opening delimiter needs a following LF, even at EOF.
+		return nil, false, nil
+	}
+	if err != nil && err != bufio.ErrBufferFull {
+		return nil, false, err
+	}
+	first = bytes.TrimPrefix(first, []byte("\ufeff"))
+	if string(trimDelimiter(bytes.TrimSuffix(first, []byte("\n")))) != "---" {
+		return nil, false, nil
+	}
+	// A delimiter's trailing whitespace can extend beyond the buffer.
+	// Reject other long first lines without collecting an entire body.
+	for err == bufio.ErrBufferFull {
+		var part []byte
+		part, err = reader.ReadSlice('\n')
+		if err == io.EOF {
+			return nil, false, nil
+		}
+		if err != nil && err != bufio.ErrBufferFull {
+			return nil, false, err
+		}
+		if len(trimDelimiter(bytes.TrimSuffix(part, []byte("\n")))) != 0 {
+			return nil, false, nil
+		}
+	}
+
+	var block []byte
+	for {
+		start := len(block)
+		for {
+			part, err := reader.ReadSlice('\n')
+			if err != nil && err != io.EOF && err != bufio.ErrBufferFull {
+				return nil, false, err
+			}
+			if len(part) > frontMatterScratchLimit-len(block) {
+				return nil, false, errLargeFrontMatter
+			}
+			block = append(block, part...)
+			if err == bufio.ErrBufferFull {
+				continue
+			}
+			switch string(trimDelimiter(bytes.TrimSuffix(block[start:], []byte("\n")))) {
+			case "---", "...":
+				return bytes.TrimSuffix(block[:start], []byte("\n")), true, nil
+			}
+			if err == io.EOF {
+				return nil, false, nil
+			}
+			break
+		}
+	}
 }
 
 // extractFrontMatter returns the YAML block between the leading '---' line and

@@ -477,7 +477,8 @@ func SearchWithSource(keyword string) ([]Skill, RegistrySource, error) {
 	}
 
 	keyword = strings.ToLower(keyword)
-	var results []Skill
+	results := []Skill{}
+	seen := map[string]int{}
 
 	for _, entry := range idx.Skills {
 		if !isInstallableSkillRef(entry.Install) {
@@ -485,24 +486,24 @@ func SearchWithSource(keyword string) ([]Skill, RegistrySource, error) {
 		}
 
 		if containsLower(entry.Name, keyword) {
-			results = append(results, entryToSkill(entry))
+			results = appendUniqueSkill(results, seen, entryToSkill(entry))
 			continue
 		}
 
 		if containsLower(entry.Description, keyword) {
-			results = append(results, entryToSkill(entry))
+			results = appendUniqueSkill(results, seen, entryToSkill(entry))
 			continue
 		}
 
 		for _, tag := range entry.Tags {
 			if containsLower(tag, keyword) {
-				results = append(results, entryToSkill(entry))
+				results = appendUniqueSkill(results, seen, entryToSkill(entry))
 				break
 			}
 		}
 	}
 
-	return dedupeSkills(results), source, nil
+	return results, source, nil
 }
 
 // containsLower matches a keyword that has already been lowercased.
@@ -718,26 +719,31 @@ func saveSearchIndexCache(idx *SearchIndex) error {
 func dedupeSkills(skills []Skill) []Skill {
 	seen := make(map[string]int, len(skills))
 	result := make([]Skill, 0, len(skills))
-
 	for _, skill := range skills {
-		if !isInstallableSkillRef(skill.Install) {
-			continue
-		}
-		key := skill.Install
-		if key == "" {
-			key = skill.Name + "|" + skill.Repo + "|" + skill.Path
-		}
-		if idx, ok := seen[key]; ok {
-			if preferSkillName(skill, result[idx]) {
-				result[idx] = skill
-			}
-			continue
-		}
-		seen[key] = len(result)
-		result = append(result, skill)
+		result = appendUniqueSkill(result, seen, skill)
 	}
-
 	return result
+}
+
+// appendUniqueSkill preserves original order and replaces only with a
+// preferred name. Search uses it while collecting matching rows, avoiding
+// a second full result slice and storing duplicate rows only transiently.
+func appendUniqueSkill(result []Skill, seen map[string]int, skill Skill) []Skill {
+	if !isInstallableSkillRef(skill.Install) {
+		return result
+	}
+	key := skill.Install
+	if key == "" {
+		key = skill.Name + "|" + skill.Repo + "|" + skill.Path
+	}
+	if idx, ok := seen[key]; ok {
+		if preferSkillName(skill, result[idx]) {
+			result[idx] = skill
+		}
+		return result
+	}
+	seen[key] = len(result)
+	return append(result, skill)
 }
 
 func preferSkillName(candidate, existing Skill) bool {

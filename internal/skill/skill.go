@@ -183,16 +183,7 @@ func parseSkillMd(path string) (*SkillMeta, error) {
 	defer func() { _ = file.Close() }()
 
 	meta := &SkillMeta{}
-	frontMatter, ok, err := readFrontMatter(file)
-	if err == errLargeFrontMatter {
-		// Fall back to the original full-file path for unusually large or
-		// unclosed front matter, rather than repeatedly growing scratch.
-		var content []byte
-		content, err = os.ReadFile(path)
-		if err == nil {
-			frontMatter, ok = extractFrontMatter(content)
-		}
-	}
+	frontMatter, ok, err := readSkillFileFrontMatter(file)
 	if err != nil {
 		return nil, err
 	}
@@ -208,6 +199,43 @@ func parseSkillMd(path string) (*SkillMeta, error) {
 	meta.Description = strings.TrimSpace(meta.Description)
 
 	return meta, nil
+}
+
+// Only regular, nonempty files can take the early-exit path. Other
+// descriptors (including named pipes) must keep the original read-to-EOF
+// behavior. Fall back on the same descriptor, never the original pathname.
+func readSkillFileFrontMatter(file *os.File) ([]byte, bool, error) {
+	info, err := file.Stat()
+	if err == nil && info.Mode().IsRegular() && info.Size() > 0 {
+		block, ok, err := readFrontMatter(file)
+		if err != errLargeFrontMatter {
+			return block, ok, err
+		}
+		// Reset this descriptor, not the pathname: after opening it may
+		// have been renamed or replaced.
+		if _, err := file.Seek(0, io.SeekStart); err != nil {
+			return nil, false, err
+		}
+		// Preallocate for the known size as os.ReadFile does. Reserve
+		// enough extra for bytes.Buffer's final read at EOF.
+		var data bytes.Buffer
+		if uint64(info.Size()) < uint64(^uint(0)>>1)-512 {
+			data.Grow(int(info.Size()) + 512)
+		}
+		if _, err := data.ReadFrom(file); err != nil {
+			return nil, false, err
+		}
+		block, ok = extractFrontMatter(data.Bytes())
+		return block, ok, nil
+	}
+	// Stat failures or nonregular/zero-size reads keep the full-stream
+	// path without assuming the descriptor supports Seek.
+	data, err := io.ReadAll(file)
+	if err != nil {
+		return nil, false, err
+	}
+	block, ok := extractFrontMatter(data)
+	return block, ok, nil
 }
 
 // Limit speculative scratch, not accepted metadata. Larger documents use

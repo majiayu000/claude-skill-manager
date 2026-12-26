@@ -1,8 +1,11 @@
 package skill
 
 import (
+	"bufio"
 	"bytes"
+	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -172,14 +175,18 @@ func skillDirForName(name string) (string, error) {
 
 // parseSkillMd extracts metadata from SKILL.md front matter
 func parseSkillMd(path string) (*SkillMeta, error) {
-	content, err := os.ReadFile(path)
+	file, err := os.Open(path)
 	if err != nil {
 		return nil, err
 	}
 
-	meta := &SkillMeta{}
+	defer func() { _ = file.Close() }()
 
-	frontMatter, ok := extractFrontMatter(content)
+	meta := &SkillMeta{}
+	frontMatter, ok, err := readSkillFileFrontMatter(file)
+	if err != nil {
+		return nil, err
+	}
 	if !ok {
 		return meta, nil
 	}
@@ -192,6 +199,108 @@ func parseSkillMd(path string) (*SkillMeta, error) {
 	meta.Description = strings.TrimSpace(meta.Description)
 
 	return meta, nil
+}
+
+// Only regular, nonempty files can take the early-exit path. Other
+// descriptors (including named pipes) must keep the original read-to-EOF
+// behavior. Fall back on the same descriptor, never the original pathname.
+func readSkillFileFrontMatter(file *os.File) ([]byte, bool, error) {
+	info, err := file.Stat()
+	if err == nil && info.Mode().IsRegular() && info.Size() > 0 {
+		block, ok, err := readFrontMatter(file)
+		if err != errLargeFrontMatter {
+			return block, ok, err
+		}
+		// Reset this descriptor, not the pathname: after opening it may
+		// have been renamed or replaced.
+		if _, err := file.Seek(0, io.SeekStart); err != nil {
+			return nil, false, err
+		}
+		// Preallocate for the known size as os.ReadFile does. Reserve
+		// enough extra for bytes.Buffer's final read at EOF.
+		var data bytes.Buffer
+		if uint64(info.Size()) < uint64(^uint(0)>>1)-512 {
+			data.Grow(int(info.Size()) + 512)
+		}
+		if _, err := data.ReadFrom(file); err != nil {
+			return nil, false, err
+		}
+		block, ok = extractFrontMatter(data.Bytes())
+		return block, ok, nil
+	}
+	// Stat failures or nonregular/zero-size reads keep the full-stream
+	// path without assuming the descriptor supports Seek.
+	data, err := io.ReadAll(file)
+	if err != nil {
+		return nil, false, err
+	}
+	block, ok := extractFrontMatter(data)
+	return block, ok, nil
+}
+
+// Limit speculative scratch, not accepted metadata. Larger documents use
+// the same full-file extraction as before.
+const frontMatterScratchLimit = 16 * 1024
+
+var errLargeFrontMatter = errors.New("front matter exceeds streaming scratch budget")
+
+// readFrontMatter stops after a complete closing delimiter, so parsing
+// installed metadata does not require reading the Markdown body.
+func readFrontMatter(source io.Reader) ([]byte, bool, error) {
+	reader := bufio.NewReaderSize(source, 512)
+	first, err := reader.ReadSlice('\n')
+	if err == io.EOF {
+		// The opening delimiter needs a following LF, even at EOF.
+		return nil, false, nil
+	}
+	if err != nil && err != bufio.ErrBufferFull {
+		return nil, false, err
+	}
+	first = bytes.TrimPrefix(first, []byte("\ufeff"))
+	if string(trimDelimiter(bytes.TrimSuffix(first, []byte("\n")))) != "---" {
+		return nil, false, nil
+	}
+	// A delimiter's trailing whitespace can extend beyond the buffer.
+	// Reject other long first lines without collecting an entire body.
+	for err == bufio.ErrBufferFull {
+		var part []byte
+		part, err = reader.ReadSlice('\n')
+		if err == io.EOF {
+			return nil, false, nil
+		}
+		if err != nil && err != bufio.ErrBufferFull {
+			return nil, false, err
+		}
+		if len(trimDelimiter(bytes.TrimSuffix(part, []byte("\n")))) != 0 {
+			return nil, false, nil
+		}
+	}
+
+	var block []byte
+	for {
+		start := len(block)
+		for {
+			part, err := reader.ReadSlice('\n')
+			if err != nil && err != io.EOF && err != bufio.ErrBufferFull {
+				return nil, false, err
+			}
+			if len(part) > frontMatterScratchLimit-len(block) {
+				return nil, false, errLargeFrontMatter
+			}
+			block = append(block, part...)
+			if err == bufio.ErrBufferFull {
+				continue
+			}
+			switch string(trimDelimiter(bytes.TrimSuffix(block[start:], []byte("\n")))) {
+			case "---", "...":
+				return bytes.TrimSuffix(block[:start], []byte("\n")), true, nil
+			}
+			if err == io.EOF {
+				return nil, false, nil
+			}
+			break
+		}
+	}
 }
 
 // extractFrontMatter returns the YAML block between the leading '---' line and

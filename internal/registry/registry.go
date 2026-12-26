@@ -1,6 +1,7 @@
 package registry
 
 import (
+	"bytes"
 	"compress/gzip"
 	"encoding/json"
 	"fmt"
@@ -483,18 +484,18 @@ func SearchWithSource(keyword string) ([]Skill, RegistrySource, error) {
 			continue
 		}
 
-		if strings.Contains(strings.ToLower(entry.Name), keyword) {
+		if containsLower(entry.Name, keyword) {
 			results = append(results, entryToSkill(entry))
 			continue
 		}
 
-		if strings.Contains(strings.ToLower(entry.Description), keyword) {
+		if containsLower(entry.Description, keyword) {
 			results = append(results, entryToSkill(entry))
 			continue
 		}
 
 		for _, tag := range entry.Tags {
-			if strings.Contains(strings.ToLower(tag), keyword) {
+			if containsLower(tag, keyword) {
 				results = append(results, entryToSkill(entry))
 				break
 			}
@@ -502,6 +503,39 @@ func SearchWithSource(keyword string) ([]Skill, RegistrySource, error) {
 	}
 
 	return dedupeSkills(results), source, nil
+}
+
+// containsLower matches a keyword that has already been lowercased.
+// Most index fields fit in a small scratch buffer; avoid heap copies for
+// mixed-case ASCII fields, while retaining strings.ToLower's full Unicode
+// behavior for non-ASCII inputs or larger fields.
+func containsLower(value, keyword string) bool {
+	const scratchSize = 256
+	if len(value) > scratchSize {
+		return strings.Contains(strings.ToLower(value), keyword)
+	}
+	for i := 0; i < len(value); i++ {
+		c := value[i]
+		if c >= utf8.RuneSelf {
+			return strings.Contains(strings.ToLower(value), keyword)
+		}
+		if c >= 'A' && c <= 'Z' {
+			var scratch [scratchSize]byte
+			copy(scratch[:i], value[:i])
+			for j := i; j < len(value); j++ {
+				c := value[j]
+				if c >= utf8.RuneSelf {
+					return strings.Contains(strings.ToLower(value), keyword)
+				}
+				if c >= 'A' && c <= 'Z' {
+					c += 'a' - 'A'
+				}
+				scratch[j] = c
+			}
+			return bytes.Contains(scratch[:len(value)], []byte(keyword))
+		}
+	}
+	return strings.Contains(value, keyword)
 }
 
 // GetByCategory returns skills in a category

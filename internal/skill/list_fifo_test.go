@@ -88,7 +88,11 @@ func TestLargeFrontMatterFallbackUsesOpenedFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer file.Close()
+	defer func() {
+		if err := file.Close(); err != nil {
+			t.Errorf("close opened fixture: %v", err)
+		}
+	}()
 	if err := os.Rename(path, path+".old"); err != nil {
 		t.Fatal(err)
 	}

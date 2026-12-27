@@ -524,15 +524,22 @@ func extractZip(zipPath, targetDir string, info *RepoInfo) error {
 		extractedFiles++
 	}
 
-	// Verify SKILL.md exists
+	// Verify the required SKILL.md document before swapping the staged tree.
 	skillMdPath := filepath.Join(targetDir, "SKILL.md")
-	if _, err := os.Stat(skillMdPath); os.IsNotExist(err) {
+	doc, err := os.Stat(skillMdPath)
+	if os.IsNotExist(err) {
 		// Clean up
 		_ = os.RemoveAll(targetDir)
 		if extractedFiles == 0 {
 			return fmt.Errorf("no files found at path '%s' - check if the path is correct", info.Path)
 		}
 		return fmt.Errorf("no SKILL.md found - this doesn't appear to be a valid skill")
+	}
+	if err != nil {
+		return fmt.Errorf("failed to inspect SKILL.md: %w", err)
+	}
+	if !doc.Mode().IsRegular() {
+		return fmt.Errorf("SKILL.md is not a regular file")
 	}
 
 	return nil

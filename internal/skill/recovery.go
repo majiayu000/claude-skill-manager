@@ -104,7 +104,7 @@ func recoverOrphanedInstallerDirs(skillsDir string, forList bool) ([]os.DirEntry
 			continue
 		}
 
-		if _, err := os.Stat(filepath.Join(fullPath, "SKILL.md")); err != nil {
+		if err := checkSkillDocument(filepath.Join(fullPath, "SKILL.md")); err != nil {
 			continue
 		}
 		finalPath := filepath.Join(skillsDir, base)

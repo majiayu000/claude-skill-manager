@@ -63,8 +63,8 @@ func List() ([]Skill, error) {
 		skillPath := filepath.Join(skillsDir, entry.Name())
 		skillMdPath := filepath.Join(skillPath, "SKILL.md")
 
-		// Check if SKILL.md exists
-		if _, err := os.Stat(skillMdPath); os.IsNotExist(err) {
+		// Check the document rather than treating a directory as an install.
+		if err := checkSkillDocument(skillMdPath); err != nil {
 			continue
 		}
 
@@ -137,7 +137,7 @@ func Exists(name string) bool {
 	if err != nil {
 		return false
 	}
-	_, err = os.Stat(filepath.Join(dir, "SKILL.md"))
+	err = checkSkillDocument(filepath.Join(dir, "SKILL.md"))
 	return err == nil
 }
 
@@ -149,13 +149,27 @@ func Remove(name string) error {
 	if err != nil {
 		return err
 	}
-	if _, err := os.Stat(filepath.Join(dir, "SKILL.md")); os.IsNotExist(err) {
+	if err := checkSkillDocument(filepath.Join(dir, "SKILL.md")); os.IsNotExist(err) {
 		return os.ErrNotExist
 	} else if err != nil {
 		return err
 	}
 
 	return os.RemoveAll(dir)
+}
+
+// checkSkillDocument rejects directory-shaped documents, including symlinks
+// to directories. Preserve the existing local non-directory descriptor
+// behavior (e.g. explicitly managed streams) and propagate stat errors.
+func checkSkillDocument(path string) error {
+	info, err := os.Stat(path)
+	if err != nil {
+		return err
+	}
+	if info.IsDir() {
+		return os.ErrNotExist
+	}
+	return nil
 }
 
 // skillDirForName returns skillsDir/name when name is a valid skill directory

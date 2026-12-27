@@ -100,9 +100,14 @@ func fetchRegistryFromManifest(baseURL, manifestPath string, pointer *Registry) 
 			}
 			break
 		}
-		for i := range payload.Skills {
-			normalizeRegistrySkill(&payload.Skills[i])
-			registry.Skills = append(registry.Skills, payload.Skills[i])
+		normalizeRegistrySkills(payload.Skills)
+		if len(registry.Skills) == 0 && len(payload.Skills) != 0 {
+			// The first nonempty shard already owns its decoded backing array.
+			// Reuse it rather than grow a second array from zero, and append
+			// later shards in one operation instead of one record at a time.
+			registry.Skills = payload.Skills
+		} else {
+			registry.Skills = append(registry.Skills, payload.Skills...)
 		}
 	}
 

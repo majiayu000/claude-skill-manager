@@ -31,18 +31,25 @@ func RenderSkillTable(skills []skill.Skill) string {
 	b.WriteString(styles.TableHeaderStyle.Render(header))
 	b.WriteString("\n")
 
+	// Empty descriptions share exactly the same styling within a table.
+	var emptyDescription string
 	for _, s := range skills {
 		name := TruncatePreview(s.Name, 25)
 
 		desc := TruncatePreview(s.Description, 50)
 		if desc == "" {
-			desc = styles.MutedStyle.Render("(no description)")
+			if emptyDescription == "" {
+				emptyDescription = styles.SkillDescStyle.Render(styles.MutedStyle.Render("(no description)"))
+			}
+			desc = emptyDescription
+		} else {
+			desc = styles.SkillDescStyle.Render(desc)
 		}
 
 		b.WriteString("  ")
 		writePadded(&b, styles.SuccessStyle.Render(name), 25)
 		b.WriteString("  ")
-		writePadded(&b, styles.SkillDescStyle.Render(desc), 50)
+		writePadded(&b, desc, 50)
 		b.WriteString("\n")
 	}
 

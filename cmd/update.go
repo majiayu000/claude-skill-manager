@@ -11,12 +11,8 @@ import (
 var updateCmd = &cobra.Command{
 	Use:     "update [skill-name]",
 	Aliases: []string{"up", "upgrade"},
-	Short:   "Update installed skills",
-	Long: `Update one or all installed skills to their latest versions.
-
-If no skill name is provided, all skills will be updated.`,
-	Example: `  sk update           # Update all skills
-  sk update my-skill  # Update specific skill`,
+	Short:   "Show guidance for retired sk installations",
+	Long:    "Automatic updates are unavailable. Back up installed skills before switching tools.",
 	RunE: func(cmd *cobra.Command, args []string) error {
 		skills, err := skill.List()
 		if err != nil {
@@ -47,23 +43,9 @@ If no skill name is provided, all skills will be updated.`,
 			}
 		}
 
-		fmt.Println()
-		fmt.Println(styles.TitleStyle.Render(styles.IconSync + " Update not implemented"))
-		fmt.Println()
-		if target != "" {
-			fmt.Printf("  %s %s\n",
-				styles.MutedStyle.Render(styles.IconArrow),
-				styles.MutedStyle.Render("Updates for a single skill are not supported yet."),
-			)
-		} else {
-			fmt.Printf("  %s %s\n",
-				styles.MutedStyle.Render(styles.IconArrow),
-				styles.MutedStyle.Render("Bulk updates are not supported yet."),
-			)
-		}
-		fmt.Println()
-		fmt.Println(styles.MutedStyle.Render("  For now, use: sk uninstall <name> && sk install <source>"))
-		fmt.Println()
+		fmt.Println(styles.TitleStyle.Render("Automatic updates are unavailable."))
+		fmt.Println("Keep your existing files. Back up the skills directory before switching tools.")
+		fmt.Println("https://github.com/majiayu000/claude-skill-manager/blob/main/docs/migration.md")
 		return nil
 	},
 }

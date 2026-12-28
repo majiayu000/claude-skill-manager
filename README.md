@@ -1,5 +1,8 @@
 > [!IMPORTANT]
-> **This repository is archived.** `sk` is no longer maintained, and `v0.3.1` is the final release.
+> **`sk` is retired.** The final release is [v0.3.1](https://github.com/majiayu000/claude-skill-manager/releases/tag/v0.3.1).
+> It predates the install and recovery safeguards on `main`.
+> **Already using `sk`?** [Locate and back up your skills](docs/migration.md)
+> before changing tools. Avoid force reinstall and uninstall-first updates.
 >
 > - **Install a skill:** use the [Skills CLI](https://github.com/vercel-labs/skills), for example
 >   `npx skills add https://github.com/anthropics/skills/tree/main/skills/docx`.
@@ -7,8 +10,8 @@
 > - **Workflow skills from this author:** [spellbook](https://github.com/majiayu000/spellbook).
 >
 > Skills you already installed with `sk` stay where it put them (`~/.claude/skills/` by default).
-> Existing `sk` binaries keep reading the registry's v1 compatibility files
-> (`static-artifact-api-v1`) and stop working once the registry retires them.
+> Registry lookups rely on the v1 compatibility files. If those files go away,
+> you can still inspect your installed skills locally.
 
 # sk - Claude Skills Manager
 
@@ -28,82 +31,22 @@
 /____/_/ |_|
 ```
 
-## Why sk?
+## Existing installations
 
-- 🚀 **One-command install** — `sk install user/repo`
-- 🔄 **Batch update** — `sk update` (coming soon)
-- 🔍 **Smart search** — `sk search testing`
-- 🩺 **Health check** — `sk doctor` to find issues
-- 🎨 **Beautiful TUI** — Built with [Charm](https://charm.sh)
-
-## Quick Start
-
-### Install
+To locate a skill, replace `docx` with the name of one you installed:
 
 ```bash
-# Using Go
-go install github.com/majiayu000/claude-skill-manager@latest
-# Go names the executable claude-skill-manager; expose the documented sk command.
-sk_bin_dir="$(go env GOBIN)"
-if [ -z "$sk_bin_dir" ]; then sk_bin_dir="$(go env GOPATH)/bin"; fi
-mv "$sk_bin_dir/claude-skill-manager" "$sk_bin_dir/sk"
-# Ensure sk_bin_dir is on your PATH.
-
-# Or download a binary archive from the latest GitHub release.
-```
-
-### Release status
-
-`v0.3.0` is the first asset-backed release for manifest/shard registry support.
-Use Go install or download a release archive from GitHub.
-
-The expected archive names are:
-
-```bash
-# macOS (Apple Silicon)
-curl -L https://github.com/majiayu000/claude-skill-manager/releases/latest/download/sk_darwin_arm64.tar.gz | tar xz
-sudo mv sk /usr/local/bin/
-
-# macOS (Intel)
-curl -L https://github.com/majiayu000/claude-skill-manager/releases/latest/download/sk_darwin_amd64.tar.gz | tar xz
-sudo mv sk /usr/local/bin/
-
-# Linux (amd64)
-curl -L https://github.com/majiayu000/claude-skill-manager/releases/latest/download/sk_linux_amd64.tar.gz | tar xz
-sudo mv sk /usr/local/bin/
-```
-
-### Usage
-
-```bash
-# Install a skill from GitHub
-sk install anthropics/skills/skills/docx
-sk install obra/superpowers
-sk install https://github.com/user/repo
-
-# Install a skill by registry name
-sk install docx
-
-# List installed skills
 sk list
-
-# Search for skills
-sk search           # Show popular skills
-sk search testing   # Search by keyword
-
-# Get skill details
-sk info my-skill
-
-# Remove a skill
-sk uninstall my-skill
-
-# Check health
-sk doctor
-sk doctor --registry
-
-# Update skills
-sk update            # Planned; currently prints manual reinstall guidance
+sk info docx
 ```
+
+Check the reported path against the files on disk. If you set `skills_dir`
+in `~/.skrc`, follow the [path and backup checks](docs/migration.md) before
+moving or replacing a directory. You can keep using the files without
+installing another copy of `sk`.
+
+<details>
+<summary>Legacy command reference for v0.3.1</summary>
 
 ## Demo
 
@@ -144,7 +87,7 @@ Anthropic Official (anthropics/skills)
 | `sk search [keyword]` | `s`, `find` | Search for skills |
 | `sk info <name>` | `show` | Show skill details |
 | `sk uninstall <name>` | `rm`, `remove` | Remove a skill |
-| `sk update [name]` | `up`, `upgrade` | Planned update flow; currently prints manual reinstall guidance |
+| `sk update [name]` | `up`, `upgrade` | Prints guidance only. Ignore the old uninstall-first advice. |
 | `sk doctor` | - | Check skills health |
 
 ## Supported Sources
@@ -166,59 +109,37 @@ sk install anthropics/skills/skills/docx  # Official Anthropic skill
 sk install obra/superpowers        # Community skill
 ```
 
-## Find and install one Claude Code skill
+</details>
 
-Search the [public registry](https://majiayu000.github.io/claude-skill-registry/) or
-[SkillsMP](https://skillsmp.com/), then open the original repository. Read its
-`SKILL.md`, scripts and license before installing. A catalog entry is a discovery
-pointer; its inclusion does not establish authorship, permission or safety.
+## Finding a replacement
 
-For example, Anthropic keeps its document skill in
-[`skills/docx`](https://github.com/anthropics/skills/tree/main/skills/docx), with
-its own [license](https://github.com/anthropics/skills/blob/main/skills/docx/LICENSE.txt).
-After reviewing that source:
-
-```bash
-sk install anthropics/skills/skills/docx
-sk list
-sk info docx
-sk doctor
-```
-
-Use the exact repository subdirectory: `owner/repo/path` selects that path,
-not a recursive search for a skill name. `sk info` shows an **installed** skill's
-source and location; it does not preview remote content. `sk doctor` checks local
-installation health, not the trustworthiness of third-party instructions.
-
-`sk` manages skills in its configured Claude Code directory. For installation
-across other agent runtimes, see the supported agents and selection options in
-[Vercel's skills CLI documentation](https://github.com/vercel-labs/skills).
+Search the [public registry](https://majiayu000.github.io/claude-skill-registry/)
+and review the original repository, scripts and license. For new installations
+see the [Skills CLI](https://github.com/vercel-labs/skills). Test the replacement
+in a separate location and compare it with the copy you kept.
 
 ### Troubleshooting
 
-- **`sk` is not found:** check that the Go-installed executable was renamed as
-  shown above and that its directory is on `PATH`.
+- **`sk` is missing:** use the [migration guide](docs/migration.md) to locate
+  installed files without reinstalling the CLI.
 - **Registry search is unavailable:** run `sk doctor --registry` to inspect the
   configured registry and cache. Registry requests require network access;
   fallback featured results are not the complete catalog.
-- **A skill is already installed:** inspect it with `sk info <name>`. To replace
-  it with a reviewed source, use `sk install <source> --force`. Automated
-  `sk update` is not implemented.
-- **Installation succeeds but the skill is missing:** compare the location from
-  `sk info <name>` with the skills directory used by your Claude Code session.
+- **A skill is missing or already installed:** check the local directory and any
+  custom path before trying a different installer. See the [migration guide](docs/migration.md).
 
-The issue tracker is read-only now that this repository is archived.
 Report problems with skill instructions to their original repository.
 
 ## Configuration
 
 Skills are installed to `~/.claude/skills/` by default.
 
-Config file: `~/.skrc`
+The optional config file is `~/.skrc`. To use the default directory, omit
+`skills_dir`. If you set it on v0.3.1, use an absolute path. The released CLI
+does not expand a leading `~/` in this setting.
 
 ```json
 {
-  "skills_dir": "~/.claude/skills",
   "registry": "https://raw.githubusercontent.com/majiayu000/claude-skill-registry/main",
   "registry_ttl_hours": 24
 }
@@ -237,8 +158,8 @@ bash scripts/smoke-registry.sh
 
 ## Limitations
 
-- `sk update` is present as a command, but automated updates are not implemented
-  yet. For now, reinstall with `sk uninstall <name> && sk install <source>`.
+- `sk update` does not update files. [Back up your skills](docs/migration.md)
+  before switching installers.
 - Registry-backed search and install depend on the configured registry URL and
   network access. Featured search may show a small fallback list when the
   registry is unavailable.
@@ -263,7 +184,7 @@ Registry consumer readiness is tracked in [docs/registry-consumer-spec.md](docs/
 
 ## Contributing
 
-This repository is archived and no longer accepts issues or pull requests.
+Maintenance has ended. No further releases are planned.
 
 ## License
 

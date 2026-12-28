@@ -12,20 +12,18 @@ var rootCmd = &cobra.Command{
 	Use:   "sk",
 	Short: "Claude Skills Manager",
 	Long: styles.TitleStyle.Render(styles.Logo) + `
-` + styles.SubtitleStyle.Render("The package manager for Claude Code skills") + `
+` + styles.SubtitleStyle.Render("Claude Skills Manager is retired. Back up existing skills before switching tools.") + `
 
 ` + styles.MutedStyle.Render("Commands:") + `
   ` + styles.SuccessStyle.Render("install") + `   Install a skill from GitHub
   ` + styles.SuccessStyle.Render("list") + `      List installed skills
   ` + styles.SuccessStyle.Render("uninstall") + ` Remove an installed skill
   ` + styles.SuccessStyle.Render("info") + `      Show skill details
-  ` + styles.SuccessStyle.Render("update") + `    Update installed skills
+  ` + styles.SuccessStyle.Render("update") + `    Show migration guidance
 
 ` + styles.MutedStyle.Render("Examples:") + `
-  sk install anthropics/skills/skills/docx
-  sk install https://github.com/user/repo
   sk list
-  sk uninstall my-skill
+  sk info docx
 `,
 	Run: func(cmd *cobra.Command, args []string) {
 		cmd.Help()

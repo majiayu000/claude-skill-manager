@@ -1,6 +1,10 @@
 # Release Readiness
 
-## Current status
+**Historical checklist.** The final release was `v0.3.1`. This page documents
+the earlier release process. For existing installations, see the
+[migration guide](migration.md).
+
+## v0.3.0 release process
 
 `v0.3.0` is the asset-backed manifest/shard registry compatibility release. The
 repository uses GoReleaser through a tag-triggered GitHub Actions workflow.
@@ -53,5 +57,5 @@ bash scripts/smoke-registry.sh
 - The GoReleaser Homebrew upload path depends on `HOMEBREW_TAP_GITHUB_TOKEN`;
   if that token is unavailable, Homebrew publication should be documented as
   skipped or handled separately.
-- `sk update` should remain documented as planned until the command performs an
-  actual update.
+- `sk update` never performed updates. Ignore the uninstall-first advice
+  in released builds and follow the [backup steps](migration.md) instead.

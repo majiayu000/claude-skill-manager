@@ -18,6 +18,14 @@ func RenderSkillTable(skills []skill.Skill) string {
 	}
 
 	var b strings.Builder
+	// Each row has at least 80 bytes: two padded columns, indentation,
+	// separator and newline. Reserve that lower bound for the complete
+	// table, so the builder need not repeatedly grow for large listings.
+	const rowWidth = 2 + 25 + 2 + 50 + 1
+	const tableOverhead = 128
+	if len(skills) <= (int(^uint(0)>>1)-tableOverhead)/rowWidth {
+		b.Grow(tableOverhead + len(skills)*rowWidth)
+	}
 
 	header := fmt.Sprintf("  %-25s  %-50s", "NAME", "DESCRIPTION")
 	b.WriteString(styles.TableHeaderStyle.Render(header))
